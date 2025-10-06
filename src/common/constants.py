@@ -1,0 +1,58 @@
+"""
+Constants used across the distributed chat system - Cross-platform
+"""
+
+# Message types
+MESSAGE_TYPES = {
+    'CHAT_MESSAGE': 'CHAT',
+    'USER_JOIN': 'JOIN',
+    'USER_LEAVE': 'LEAVE',
+    'SERVER_SYNC': 'SYNC',
+    'HEARTBEAT': 'HEARTBEAT',
+    'PEER_HEARTBEAT': 'PEER_HEARTBEAT',
+    'SYNC_REQUEST': 'SYNC_REQUEST',
+    'SYNC_RESPONSE': 'SYNC_RESPONSE',
+    'AUTH_REQUEST': 'AUTH_REQ',
+    'AUTH_RESPONSE': 'AUTH_RES'
+}
+
+# Server commands
+SERVER_COMMANDS = {
+    'SHUTDOWN': 'SHUTDOWN',
+    'STATUS': 'STATUS',
+    'LIST_USERS': 'LIST_USERS',
+    'LIST_PEERS': 'LIST_PEERS'
+}
+
+# Error codes
+ERROR_CODES = {
+    'INVALID_MESSAGE': 400,
+    'UNAUTHORIZED': 401,
+    'SERVER_FULL': 402,
+    'USERNAME_TAKEN': 403,
+    'SERVER_ERROR': 500
+}
+
+# Network settings
+BUFFER_SIZE = 4096
+ENCODING = 'utf-8'
+MAX_MESSAGE_LENGTH = 1024
+
+# Heartbeat settings
+HEARTBEAT_INTERVAL = 5
+HEARTBEAT_TIMEOUT = 15
+
+# Gossip protocol settings
+GOSSIP_FACTOR = 2
+MESSAGE_TTL = 10
+ANTI_ENTROPY_INTERVAL = 30
+
+# Peer connection settings
+PEER_CONNECT_TIMEOUT = 10
+PEER_RECONNECT_DELAY = 5
+MAX_PEER_RECONNECT_ATTEMPTS = 3
+
+# Client settings
+CLIENT_RECONNECT_ATTEMPTS = 3
+CLIENT_RECONNECT_DELAY = 2
+CLIENT_MESSAGE_TIMEOUT = 5

@@ -1,0 +1,19 @@
+# Distributed Chat System - Symmetric Multi-Peer Architecture
+# Cross-platform Python requirements
+
+# Core Python (all standard library - no external dependencies)
+python>=3.8
+
+# No external dependencies required for basic functionality
+# The system uses only Python standard library modules
+
+# Optional dependencies for enhanced features (commented out):
+# tkinter  # Built-in for GUI (usually included with Python)
+# ssl      # Built-in for secure connections
+
+# For development and testing only:
+# unittest2>=1.1.0  # Enhanced testing (optional)
+# coverage>=5.0     # Test coverage (optional)
+
+# Note: This project is designed to work with Python standard library only
+# to ensure maximum compatibility across Windows, Linux, and macOS.

@@ -1,0 +1,10 @@
+{
+  "available_peers": [
+    {"host": "localhost", "port": 8888, "id": "peer1"},
+    {"host": "localhost", "port": 8889, "id": "peer2"},
+    {"host": "localhost", "port": 8890, "id": "peer3"}
+  ],
+  "load_balancing": "round_robin",
+  "reconnect_attempts": 3,
+  "reconnect_delay": 2
+}
