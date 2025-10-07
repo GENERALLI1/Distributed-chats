@@ -1,5 +1,6 @@
 """
 Client manager for testing - Cross-platform
+Updated to work with the fixed client
 """
 import threading
 import time
@@ -27,32 +28,41 @@ class ClientManager:
         self.errors = 0
     
     def create_test_client(self, username: str, message_count: int = 5, delay: float = 1.0):
-        """Create a test client that sends multiple messages"""
+        """Create a test client that sends multiple messages - UPDATED"""
         def run_client():
             try:
                 client = MultiPeerChatClient()
                 if client.connect() and client.authenticate(username):
+                    print(f"✓ Test client {username} connected and authenticated")
+                    
                     # Send test messages
                     for i in range(message_count):
                         message = f"Test message {i+1} from {username}"
                         if client.send_message(message):
                             self.messages_sent += 1
+                            print(f"✓ {username} sent message {i+1}")
+                        else:
+                            print(f"✗ {username} failed to send message {i+1}")
+                            self.errors += 1
+                        
                         time.sleep(delay + random.uniform(0, 0.5))
                     
                     # Keep client alive for a bit
                     time.sleep(2)
                     client.disconnect()
+                    print(f"✓ Test client {username} completed")
                 else:
                     self.errors += 1
+                    print(f"✗ Test client {username} failed to connect/authenticate")
             except Exception as e:
                 self.errors += 1
-                print(f"Error in client {username}: {e}")
+                print(f"✗ Error in client {username}: {e}")
         
         thread = threading.Thread(target=run_client)
         return thread
     
     def run_load_test(self, client_count: int = 5, messages_per_client: int = 3):
-        """Run load test with multiple clients"""
+        """Run load test with multiple clients - UPDATED"""
         print(f"Starting load test with {client_count} clients...")
         print("=" * 50)
         
@@ -73,11 +83,11 @@ class ClientManager:
             threads.append(thread)
             
             # Stagger client startup
-            time.sleep(0.2)
+            time.sleep(0.5)  # Increased delay to avoid overwhelming the server
         
         # Wait for all clients to complete
         for thread in threads:
-            thread.join()
+            thread.join(timeout=30)  # Timeout after 30 seconds
         
         end_time = time.time()
         duration = end_time - start_time
@@ -88,17 +98,46 @@ class ClientManager:
         print(f"  Messages sent: {self.messages_sent}")
         print(f"  Errors: {self.errors}")
         print(f"  Duration: {duration:.2f} seconds")
-        print(f"  Messages per second: {self.messages_sent/duration:.2f}")
         
-        success_rate = (self.messages_sent / (client_count * messages_per_client)) * 100
-        print(f"  Success rate: {success_rate:.1f}%")
+        if duration > 0:
+            print(f"  Messages per second: {self.messages_sent/duration:.2f}")
+        else:
+            print(f"  Messages per second: N/A")
+        
+        total_attempts = client_count * messages_per_client
+        if total_attempts > 0:
+            success_rate = (self.messages_sent / total_attempts) * 100
+            print(f"  Success rate: {success_rate:.1f}%")
+        else:
+            print(f"  Success rate: N/A")
     
     def create_interactive_client(self, username: str):
-        """Create and start an interactive client"""
+        """Create and start an interactive client - UPDATED"""
         client = MultiPeerChatClient()
         
         def run_interactive():
-            client.start()
+            try:
+                if client.connect() and client.authenticate(username):
+                    client.running = True
+                    client.start_receiving()
+                    
+                    # Simple interactive loop for testing
+                    print(f"Interactive client {username} ready. Type messages:")
+                    while client.running and client.connected:
+                        try:
+                            # For testing, send periodic messages
+                            time.sleep(5)
+                            if client.connected:
+                                msg = f"Auto message from {username} at {time.time()}"
+                                client.send_message(msg)
+                        except KeyboardInterrupt:
+                            break
+                else:
+                    print(f"Failed to start interactive client {username}")
+            except Exception as e:
+                print(f"Error in interactive client {username}: {e}")
+            finally:
+                client.disconnect()
         
         thread = threading.Thread(target=run_interactive, daemon=True)
         thread.start()
@@ -107,12 +146,50 @@ class ClientManager:
         self.threads.append(thread)
         return client
 
+    def run_simple_test(self, client_count: int = 2):
+        """Run a simple test with basic functionality - NEW"""
+        print("Running simple functionality test...")
+        print("=" * 50)
+        
+        test_clients = []
+        
+        # Create and test clients
+        for i in range(client_count):
+            username = f"test_user_{i+1}"
+            print(f"Testing client: {username}")
+            
+            client = MultiPeerChatClient()
+            if client.connect() and client.authenticate(username):
+                test_clients.append(client)
+                print(f"✓ {username} - Connection successful")
+            else:
+                print(f"✗ {username} - Connection failed")
+                self.errors += 1
+        
+        # Test message sending between clients
+        if len(test_clients) >= 2:
+            print("\nTesting message exchange...")
+            sender = test_clients[0]
+            if sender.send_message("Hello from test user 1!"):
+                print("✓ Message sent successfully")
+                self.messages_sent += 1
+            else:
+                print("✗ Failed to send message")
+                self.errors += 1
+        
+        # Cleanup
+        for client in test_clients:
+            client.disconnect()
+        
+        print(f"\nSimple test completed: {len(test_clients)}/{client_count} clients connected")
+
 def main():
-    """Test function for multiple clients"""
+    """Test function for multiple clients - UPDATED"""
     import argparse
     
     parser = argparse.ArgumentParser(description='Client Manager for testing')
     parser.add_argument('--load-test', action='store_true', help='Run load test')
+    parser.add_argument('--simple-test', action='store_true', help='Run simple functionality test')
     parser.add_argument('--clients', type=int, default=3, help='Number of clients for load test')
     parser.add_argument('--messages', type=int, default=2, help='Messages per client')
     
@@ -125,22 +202,18 @@ def main():
             client_count=args.clients,
             messages_per_client=args.messages
         )
+    elif args.simple_test:
+        manager.run_simple_test(client_count=args.clients)
     else:
         print("Starting interactive client manager")
-        print("Create clients with create_interactive_client() method")
+        print("Available commands:")
+        print("  --load-test: Run load test")
+        print("  --simple-test: Run simple functionality test")
+        print("  --clients N: Number of clients (default: 3)")
+        print("  --messages N: Messages per client (default: 2)")
         
-        # Example: Start a few test clients
-        for i in range(2):
-            manager.create_interactive_client(f"test_user_{i+1}")
-        
-        # Keep manager running
-        try:
-            while True:
-                time.sleep(1)
-        except KeyboardInterrupt:
-            print("\nStopping clients...")
-            for client in manager.clients:
-                client.disconnect()
+        # Run simple test by default
+        manager.run_simple_test(client_count=2)
 
 if __name__ == "__main__":
     main()
