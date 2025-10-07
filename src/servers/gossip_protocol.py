@@ -13,8 +13,6 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 parent_dir = os.path.dirname(os.path.dirname(current_dir))
 sys.path.insert(0, parent_dir)
 
-from src.common.protocol import PeerMessageProtocol
-
 class GossipProtocol:
     """
     Implements gossip protocol for efficient message propagation
@@ -69,15 +67,16 @@ class GossipProtocol:
         target_peer = random.choice(available_peers)
         
         try:
-            # Send sync request (in a real implementation, you'd exchange digests)
-            sync_msg = PeerMessageProtocol.create_peer_message(
-                'SYNC_REQUEST', 
-                f"Anti-entropy from {self.server.peer_id}",
-                origin_peer=self.server.peer_id
-            )
+            # Send sync request
+            import json
+            sync_msg = {
+                'type': 'SYNC_REQUEST',
+                'content': f"Anti-entropy from {self.server.peer_id}",
+                'timestamp': time.time()
+            }
             
             peer_socket = self.server.peer_connections[target_peer]
-            peer_socket.send(sync_msg.encode('utf-8'))
+            peer_socket.send(json.dumps(sync_msg).encode('utf-8'))
             
             self.logger.debug(f"Sent anti-entropy sync to {target_peer}")
             
@@ -90,38 +89,5 @@ class GossipProtocol:
         
         # Limit the size of digests (simple approach)
         if len(self.message_digests) > 1000:
-            # Remove some old digests (in production, use better strategy)
+            # Remove some old digests
             self.message_digests = set(list(self.message_digests)[-500:])
-    
-    def get_missing_messages(self, remote_digests: Set[str]) -> Set[str]:
-        """Get messages we have that remote peer doesn't"""
-        return self.message_digests - remote_digests
-    
-    def gossip_message(self, message_data: str, exclude_peers: List[str] = None):
-        """Spread message using gossip protocol"""
-        if exclude_peers is None:
-            exclude_peers = []
-        
-        if not hasattr(self.server, 'peer_connections'):
-            return
-        
-        available_peers = [
-            peer_id for peer_id in self.server.peer_connections.keys()
-            if peer_id not in exclude_peers
-        ]
-        
-        if not available_peers:
-            return
-        
-        # Gossip to a subset of peers (typically 2-3)
-        gossip_count = min(3, len(available_peers))
-        targets = random.sample(available_peers, gossip_count)
-        
-        for peer_id in targets:
-            try:
-                peer_socket = self.server.peer_connections[peer_id]
-                peer_socket.send(message_data.encode('utf-8'))
-                self.logger.debug(f"Gossiped message to {peer_id}")
-            except Exception as e:
-                self.logger.warning(f"Failed to gossip to {peer_id}: {e}")
-                

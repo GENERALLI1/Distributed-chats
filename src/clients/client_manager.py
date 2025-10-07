@@ -122,15 +122,19 @@ class ClientManager:
                     client.start_receiving()
                     
                     # Simple interactive loop for testing
-                    print(f"Interactive client {username} ready. Type messages:")
-                    while client.running and client.connected:
+                    print(f"Interactive client {username} ready.")
+                    while client.running and client.connected and client.socket is not None:
                         try:
                             # For testing, send periodic messages
                             time.sleep(5)
-                            if client.connected:
+                            if client.connected and client.socket is not None:
                                 msg = f"Auto message from {username} at {time.time()}"
-                                client.send_message(msg)
+                                if not client.send_message(msg):
+                                    break
                         except KeyboardInterrupt:
+                            break
+                        except Exception as e:
+                            print(f"Error in interactive client {username}: {e}")
                             break
                 else:
                     print(f"Failed to start interactive client {username}")

@@ -52,20 +52,38 @@ class Config:
                     "client_port": 8888,
                     "peer_port": 18888,
                     "neighbors": ["peer2", "peer3"]
+                },
+                {
+                    "id": "peer2",
+                    "host": "localhost", 
+                    "client_port": 8889,
+                    "peer_port": 18889,
+                    "neighbors": ["peer1", "peer3"]
+                },
+                {
+                    "id": "peer3",
+                    "host": "localhost",
+                    "client_port": 8890,
+                    "peer_port": 18890,
+                    "neighbors": ["peer1", "peer2"]
                 }
             ],
             "gossip_factor": 2,
-            "message_ttl": 10
+            "message_ttl": 10,
+            "heartbeat_interval": 5
         }
     
     def _get_default_client_config(self) -> Dict[str, Any]:
         """Default client configuration"""
         return {
             "available_peers": [
-                {"host": "localhost", "port": 8888, "id": "peer1"}
+                {"host": "localhost", "port": 8888, "id": "peer1"},
+                {"host": "localhost", "port": 8889, "id": "peer2"},
+                {"host": "localhost", "port": 8890, "id": "peer3"}
             ],
             "reconnect_attempts": 3,
-            "reconnect_delay": 2
+            "reconnect_delay": 2,
+            "load_balancing": "round_robin"
         }
     
     def get_peer_by_id(self, peer_id: str) -> Dict[str, Any]:

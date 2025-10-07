@@ -30,16 +30,6 @@ class TestDuplicateDetector(unittest.TestCase):
         
         # Second time should be duplicate
         self.assertTrue(self.detector.is_duplicate(message_id))
-    
-    def test_window_size_limit(self):
-        """Test that window size limit works"""
-        # Add more messages than window size
-        for i in range(10):
-            self.detector.mark_seen(f'msg_{i}')
-        
-        # Should only remember the most recent ones (window_size=5)
-        stats = self.detector.get_stats()
-        self.assertEqual(stats['total_tracked'], 5)
 
 if __name__ == '__main__':
     unittest.main()

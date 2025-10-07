@@ -11,8 +11,6 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 parent_dir = os.path.dirname(os.path.dirname(current_dir))
 sys.path.insert(0, parent_dir)
 
-from src.common.protocol import PeerMessageProtocol
-
 class MessageRouter:
     """
     Handles message routing between peers with loop prevention
@@ -30,25 +28,15 @@ class MessageRouter:
         - source_peer: None if from client, peer_id if from another peer
         """
         try:
-            message = PeerMessageProtocol.parse_message(message_data)
+            import json
+            message = json.loads(message_data)
             if not message:
                 return
             
             message_id = message.get('message_id')
             message_type = message.get('type')
             
-            # Check for duplicates
-            if self.server.duplicate_detector.is_duplicate(message_id):
-                self.logger.debug(f"Duplicate message {message_id}, skipping")
-                return
-            
-            # Mark as seen
-            self.server.duplicate_detector.mark_seen(message_id)
-            
-            # Update vector clock for consistency
-            if hasattr(self.server, 'consistency_manager'):
-                self.server.consistency_manager.update_vector_clock(message)
-            
+            # For now, just handle basic routing without complex duplicate detection
             # Route based on source
             if source_peer is None:
                 # Message from client - broadcast to all clients and gossip to peers
@@ -59,7 +47,7 @@ class MessageRouter:
                 self._broadcast_to_clients(message_data)
                 self._gossip_to_peers(message_data, exclude_peer=source_peer)
                 
-            self.logger.debug(f"Routed message {message_id} from {source_peer or 'client'}")
+            self.logger.debug(f"Routed message from {source_peer or 'client'}")
             
         except Exception as e:
             self.logger.error(f"Error routing message: {e}")
@@ -71,17 +59,17 @@ class MessageRouter:
             
         disconnected_clients = []
         
-        for username, client_socket in self.server.clients.items():
+        for client_socket in self.server.clients:
             try:
                 client_socket.send(message.encode('utf-8'))
             except Exception as e:
-                self.logger.warning(f"Failed to send to client {username}: {e}")
-                disconnected_clients.append((username, client_socket))
+                self.logger.warning(f"Failed to send to client: {e}")
+                disconnected_clients.append(client_socket)
         
         # Remove disconnected clients
-        for username, client_socket in disconnected_clients:
+        for client_socket in disconnected_clients:
             if hasattr(self.server, '_remove_client'):
-                self.server._remove_client(client_socket, username)
+                self.server._remove_client(client_socket)
     
     def _gossip_to_peers(self, message: str, exclude_peer: Optional[str] = None):
         """Use gossip protocol to propagate message to subset of peers"""
@@ -110,30 +98,6 @@ class MessageRouter:
                 self.logger.debug(f"Gossiped message to {peer_id}")
             except Exception as e:
                 self.logger.warning(f"Failed to gossip to peer {peer_id}: {e}")
-                disconnected_peers.append(peer_id)
-        
-        # Remove disconnected peers
-        for peer_id in disconnected_peers:
-            if peer_id in self.server.peer_connections:
-                peer_socket = self.server.peer_connections[peer_id]
-                if hasattr(self.server, '_remove_peer_connection'):
-                    self.server._remove_peer_connection(peer_socket, peer_id)
-    
-    def flood_message(self, message: str, exclude_peer: Optional[str] = None):
-        """Flood message to all peers (alternative to gossip)"""
-        if not hasattr(self.server, 'peer_connections'):
-            return
-            
-        disconnected_peers = []
-        
-        for peer_id, peer_socket in self.server.peer_connections.items():
-            if peer_id == exclude_peer:
-                continue
-                
-            try:
-                peer_socket.send(message.encode('utf-8'))
-            except Exception as e:
-                self.logger.warning(f"Failed to flood to peer {peer_id}: {e}")
                 disconnected_peers.append(peer_id)
         
         # Remove disconnected peers

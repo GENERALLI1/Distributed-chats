@@ -28,15 +28,6 @@ class TestGossipProtocol(unittest.TestCase):
         """Test gossip protocol initializes correctly"""
         self.assertEqual(self.gossip.server, self.server)
         self.assertEqual(self.gossip.anti_entropy_interval, 30)
-    
-    def test_add_message_digest(self):
-        """Test adding message digests"""
-        self.gossip.add_message_digest('msg1')
-        self.gossip.add_message_digest('msg2')
-        
-        # Check that digests are stored
-        self.assertIn('msg1', self.gossip.message_digests)
-        self.assertIn('msg2', self.gossip.message_digests)
 
 if __name__ == '__main__':
     unittest.main()

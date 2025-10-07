@@ -36,6 +36,15 @@ class MultiPeerChatClient:
         
     def connect(self) -> bool:
         """Connect to a peer server"""
+        # Reset connection state
+        self.connected = False
+        if self.socket:
+            try:
+                self.socket.close()
+            except:
+                pass
+            self.socket = None
+            
         for peer in self.available_peers:
             try:
                 print(f"Trying {peer['id']} at {peer['host']}:{peer['port']}...")
@@ -47,14 +56,23 @@ class MultiPeerChatClient:
                 return True
             except Exception as e:
                 print(f"✗ Failed to connect to {peer['id']}: {e}")
+                if self.socket:
+                    try:
+                        self.socket.close()
+                    except:
+                        pass
+                    self.socket = None
                 continue
                 
         print("✗ Could not connect to any server")
+        self.socket = None
+        self.connected = False
         return False
     
     def authenticate(self, username: str) -> bool:
         """Authenticate with the server - SIMPLE AND WORKING"""
-        if not self.connected:
+        if not self.connected or self.socket is None:
+            print("Not connected to server")
             return False
             
         try:
@@ -67,14 +85,15 @@ class MultiPeerChatClient:
             }
             
             # Send join message
-            self.socket.send(json.dumps(join_msg).encode('utf-8'))
+            print(f"DEBUG: Sending auth message: {json.dumps(join_msg)}")
+            self._safe_send(json.dumps(join_msg).encode('utf-8'))
             
             # Wait for response
             self.socket.settimeout(5.0)
             response_data = self.socket.recv(1024).decode('utf-8')
             self.socket.settimeout(None)
             
-            print(f"Auth response: {response_data}")
+            print(f"DEBUG: Auth response: {response_data}")
             
             try:
                 response = json.loads(response_data)
@@ -94,6 +113,22 @@ class MultiPeerChatClient:
             return False
         except Exception as e:
             print(f"✗ Auth error: {e}")
+            self.connected = False
+            self.socket = None
+            return False
+    
+    def _safe_send(self, data: bytes) -> bool:
+        """Safely send data with None checking"""
+        if self.socket is None or not self.connected:
+            print("Cannot send: socket is None or not connected")
+            return False
+        try:
+            self.socket.send(data)
+            return True
+        except Exception as e:
+            print(f"Send error: {e}")
+            self.connected = False
+            self.socket = None
             return False
     
     def start_receiving(self):
@@ -103,7 +138,7 @@ class MultiPeerChatClient:
     
     def _receive_messages(self):
         """Receive messages from server"""
-        while self.connected and self.running:
+        while self.running and self.connected and self.socket is not None:
             try:
                 data = self.socket.recv(1024).decode('utf-8')
                 if not data:
@@ -121,6 +156,8 @@ class MultiPeerChatClient:
                         print(f"\n[System]: {content}")
                     elif msg_type == 'LEAVE':
                         print(f"\n[System]: {content}")
+                    elif msg_type == 'WELCOME':
+                        print(f"\n[System]: {content}")
                         
                     # Show prompt
                     if self.running:
@@ -130,14 +167,22 @@ class MultiPeerChatClient:
                 except json.JSONDecodeError:
                     print(f"\n[System]: Received: {data}")
                     
-            except Exception:
+            except Exception as e:
+                print(f"\nReceive error: {e}")
                 break
                 
         self.connected = False
+        if self.socket:
+            try:
+                self.socket.close()
+            except:
+                pass
+            self.socket = None
     
     def send_message(self, text: str) -> bool:
         """Send a chat message"""
-        if not self.connected:
+        if not self.connected or self.socket is None:
+            print("Not connected to server")
             return False
             
         try:
@@ -147,10 +192,11 @@ class MultiPeerChatClient:
                 'content': text,
                 'timestamp': time.time()
             }
-            self.socket.send(json.dumps(message).encode('utf-8'))
-            return True
-        except Exception:
+            return self._safe_send(json.dumps(message).encode('utf-8'))
+        except Exception as e:
+            print(f"Message send error: {e}")
             self.connected = False
+            self.socket = None
             return False
 
     def disconnect(self):
@@ -162,6 +208,7 @@ class MultiPeerChatClient:
                 self.socket.close()
             except:
                 pass
+            self.socket = None
         print("Disconnected from server")
     
     def start(self):
@@ -195,7 +242,9 @@ class MultiPeerChatClient:
                     if text.lower() == '/quit':
                         break
                     if text:
-                        self.send_message(text)
+                        if not self.send_message(text):
+                            print("Failed to send message - connection lost")
+                            break
                 except (KeyboardInterrupt, EOFError):
                     break
         finally:

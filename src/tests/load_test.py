@@ -23,8 +23,8 @@ class AdvancedLoadTester:
             'total_messages': 0,
             'successful_messages': 0,
             'failed_messages': 0,
-            'start_time': 0,
-            'end_time': 0
+            'start_time': 0.0,
+            'end_time': 0.0
         }
     
     def run_comprehensive_test(self, client_count: int = 10, duration: int = 60):

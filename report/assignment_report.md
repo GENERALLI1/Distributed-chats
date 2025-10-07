@@ -4,11 +4,6 @@
 
 ### Team Members
 
-- [Name1] - [Admission Number]
-- [Name2] - [Admission Number]
-- [Name3] - [Admission Number]
-- [Name4] - [Admission Number]
-
 ### 1. Introduction
 
 This report documents the design, implementation, and evaluation of a symmetric multi-peer distributed chat application developed for the Distributed Computing Systems assignment.

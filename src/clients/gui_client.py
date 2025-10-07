@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk, scrolledtext, messagebox
 import threading
 import time
+import json
 import os
 import sys
 
@@ -43,13 +44,6 @@ class ChatGUI:
         self.status_label = ttk.Label(conn_frame, text="Disconnected", foreground="red")
         self.status_label.grid(row=0, column=3, padx=10, pady=5)
         
-        # Peer info frame
-        peer_frame = ttk.Frame(self.root, padding="10")
-        peer_frame.pack(fill=tk.X)
-        
-        self.peer_label = ttk.Label(peer_frame, text="Not connected", foreground="gray")
-        self.peer_label.pack()
-        
         # Chat display
         chat_frame = ttk.Frame(self.root)
         chat_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
@@ -73,20 +67,6 @@ class ChatGUI:
         # Disable message input initially
         self.message_entry.config(state=tk.DISABLED)
         self.send_btn.config(state=tk.DISABLED)
-        
-        # Start message checking thread
-        self.setup_message_checker()
-    
-    def setup_message_checker(self):
-        """Setup thread to check for incoming messages"""
-        def check_messages():
-            while True:
-                # We'll use the client's receive thread for actual message handling
-                # This thread just ensures the GUI stays responsive
-                time.sleep(0.1)
-        
-        thread = threading.Thread(target=check_messages, daemon=True)
-        thread.start()
     
     def connect(self):
         """Connect to chat server"""
@@ -117,8 +97,6 @@ class ChatGUI:
         self.message_entry.config(state=tk.NORMAL)
         self.send_btn.config(state=tk.NORMAL)
         self.message_entry.focus()
-        
-        self.peer_label.config(text=f"Connected to: {self.client.current_peer_id}")
         
         self.display_message("System", "Connected to chat server!")
         self.display_message("System", f"Joined as {self.client.username}")
